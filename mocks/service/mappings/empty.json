@@ -1,0 +1,19 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/service/records",
+    "queryParameters": {
+      "vin": {
+        "equalTo": "TEST1234567890124"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "empty.json"
+  }
+}

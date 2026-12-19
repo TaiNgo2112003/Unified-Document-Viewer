@@ -1,0 +1,16 @@
+{
+  "records": [
+    {
+      "recordId": "S-001",
+      "description": "Maintenance service invoice",
+      "recordType": "INVOICE",
+      "recordedOn": "2025-12-12T17:30:00+07:00"
+    },
+    {
+      "recordId": "S-002",
+      "description": "Scheduled maintenance work order",
+      "recordType": "WORK_ORDER",
+      "recordedOn": "2025-12-09T09:00:00Z"
+    }
+  ]
+}

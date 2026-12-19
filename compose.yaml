@@ -1,0 +1,50 @@
+name: unified-document-viewer
+services:
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: document_viewer
+      POSTGRES_USER: viewer
+      POSTGRES_PASSWORD: viewer_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U viewer -d document_viewer"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  sales:
+    image: wiremock/wiremock:3.13.1
+    command: ["--disable-request-logging"]
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./mocks/sales:/home/wiremock:ro
+  service:
+    image: wiremock/wiremock:3.13.1
+    command: ["--disable-request-logging"]
+    ports:
+      - "127.0.0.1:8082:8080"
+    volumes:
+      - ./mocks/service:/home/wiremock:ro
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/document_viewer
+      DB_USER: viewer
+      DB_PASSWORD: viewer_local
+      SALES_BASE_URL: http://sales:8080
+      SERVICE_BASE_URL: http://service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sales:
+        condition: service_started
+      service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${VIEWER_PORT:-8080}:8080"
+volumes:
+  postgres-data:

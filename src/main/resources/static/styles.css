@@ -1,0 +1,66 @@
+:root {
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    color: #15283d;
+    background: #f5f7fa;
+    font-size: 16px;
+    line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.topbar { background: #142d44; color: #fff; }
+.topbar-inner { max-width: 1150px; margin: auto; padding: 17px 28px; display: flex; align-items: center; gap: 12px; }
+.brand-icon { display: grid; place-items: center; font-size: 25px; line-height: 30px; width: 34px; height: 34px; background: #2d516d; border-radius: 7px; }
+.brand { font-weight: 650; font-size: 17px; }
+.workspace { margin-left: auto; color: #cbd8e3; font-size: 13px; }
+main { max-width: 1150px; margin: 0 auto; padding: 46px 28px 65px; }
+.intro { margin-bottom: 28px; }
+h1 { font-size: 33px; letter-spacing: -0.8px; line-height: 1.2; margin: 0; font-weight: 700; }
+h2 { font-size: 19px; margin: 0; letter-spacing: -0.25px; }
+.subtitle { color: #617489; margin: 6px 0 0; font-size: 15px; }
+.search-panel, .result-panel { background: white; border: 1px solid #dce3ea; border-radius: 10px; box-shadow: 0 3px 10px #142d4406; }
+.search-panel { padding: 25px 28px; }
+.search-panel h2 { margin-bottom: 18px; }
+label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 8px; }
+.search-row { display: flex; gap: 12px; }
+input { min-width: 0; width: 100%; max-width: 470px; border: 1px solid #aebdc9; border-radius: 6px; padding: 12px 14px; color: #15283d; font: inherit; font-family: ui-monospace, monospace; }
+input:focus { outline: 2px solid #236a9a; outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: #ae3030; }
+button { font: inherit; font-weight: 600; border: 0; cursor: pointer; }
+button[type="submit"] { background: #22618b; color: white; border-radius: 6px; padding: 12px 22px; white-space: nowrap; }
+button[type="submit"]:hover { background: #194c6e; }
+button:disabled { cursor: wait; opacity: 0.65; }
+button:focus-visible { outline: 2px solid #286a9a; outline-offset: 3px; }
+.hint { margin: 9px 0 0; color: #617489; font-size: 13px; }
+.text-button { background: transparent; color: #1d6699; padding: 0; font-family: ui-monospace, monospace; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.result-panel { margin-top: 24px; padding: 24px 28px 28px; }
+.result-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+.badge { border-radius: 5px; font-size: 12px; font-weight: 650; display: inline-block; padding: 4px 9px; color: #3a536b; background: #e9eff4; white-space: nowrap; }
+.badge.success { color: #166746; background: #e4f5ec; }
+.badge.warning { color: #8c5505; background: #fff2d8; }
+.badge.error { color: #a62828; background: #fbe8e8; }
+.source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.source-card { border: 1px solid #dce3ea; border-radius: 7px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.source-name { font-size: 14px; font-weight: 650; }
+.source-detail { color: #617489; margin: 4px 0 0; font-size: 13px; }
+.feedback { padding: 14px 16px; border-radius: 6px; background: #eef3f8; color: #415d76; margin-bottom: 16px; }
+.feedback.warning { border: 1px solid #efd5a2; background: #fff7e6; color: #77510d; }
+.feedback.error { border: 1px solid #ebc4c4; background: #fff2f2; color: #9b2a2a; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+caption { text-align: left; font-size: 13px; color: #617489; margin-bottom: 10px; }
+th { padding: 12px; color: #496179; background: #f1f5f8; font-size: 12px; font-weight: 650; white-space: nowrap; }
+td { padding: 15px 12px; border-bottom: 1px solid #e5ebf0; vertical-align: top; }
+td:first-child { font-weight: 600; min-width: 195px; }
+td:last-child { white-space: nowrap; color: #52677c; }
+.document-id { display: block; font-size: 12px; font-weight: 400; margin-top: 4px; color: #657b90; font-family: ui-monospace, monospace; }
+[hidden] { display: none !important; }
+@media (max-width: 630px) {
+    .topbar-inner, main { padding-left: 17px; padding-right: 17px; }
+    .workspace { display: none; }
+    main { padding-top: 30px; }
+    h1 { font-size: 26px; }
+    .search-panel, .result-panel { padding: 20px 17px; }
+    .search-row { flex-direction: column; }
+    .source-grid { grid-template-columns: 1fr; }
+    input, button[type="submit"] { max-width: none; }
+}

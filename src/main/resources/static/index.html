@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Unified Document Viewer</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <span class="brand-icon" aria-hidden="true">▤</span>
+        <span class="brand">Document Viewer</span>
+        <span class="workspace">Dealership operations</span>
+    </div>
+</header>
+<main>
+    <div class="intro">
+        <h1>Vehicle documents</h1>
+        <p class="subtitle">Search Sales and Service records by vehicle identification number.</p>
+    </div>
+
+    <section class="search-panel" aria-labelledby="search-title">
+        <h2 id="search-title">Find a vehicle</h2>
+        <form id="search-form">
+            <label for="vin">Vehicle identification number (VIN)</label>
+            <div class="search-row">
+                <input id="vin" name="vin" placeholder="Enter a 17-character VIN" autocomplete="off"
+                       spellcheck="false" aria-describedby="vin-hint" required>
+                <button id="search-button" type="submit">Search documents</button>
+            </div>
+            <p id="vin-hint" class="hint">Try demo VIN <button type="button" id="demo-vin" class="text-button">TEST1234567890123</button></p>
+        </form>
+    </section>
+
+    <section id="result-panel" class="result-panel" aria-labelledby="result-title" hidden>
+        <header class="result-header">
+            <div>
+                <h2 id="result-title">Search results</h2>
+                <p id="result-vin" class="subtitle"></p>
+            </div>
+            <span id="overall-status" class="badge"></span>
+        </header>
+        <div id="source-statuses" class="source-grid" hidden></div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        <div id="table-container" class="table-scroll" hidden>
+            <table>
+                <caption id="table-caption"></caption>
+                <thead>
+                <tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Source</th><th scope="col">Created (UTC)</th></tr>
+                </thead>
+                <tbody id="document-rows"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

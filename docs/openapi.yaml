@@ -1,0 +1,174 @@
+openapi: 3.0.3
+info:
+  title: Unified Document Viewer API
+  version: 1.0.0
+  description: Aggregates a fresh document search across Sales and Service and persists a search snapshot.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/vehicles/{vin}/documents:
+    get:
+      operationId: searchVehicleDocuments
+      summary: Retrieve normalized documents for one VIN
+      parameters:
+        - name: vin
+          in: path
+          required: true
+          description: VIN is trimmed and uppercased before validation.
+          schema:
+            type: string
+          example: TEST1234567890123
+      responses:
+        '200':
+          description: Complete or partial search, including an empty result
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        '400':
+          description: Invalid VIN format
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                requestId: 15e8bc7b-0e21-4c10-825d-67d30fd912fb
+                code: INVALID_VIN
+                message: VIN must contain 17 valid characters.
+        '502':
+          description: Both sources failed, at least one with a non-timeout error
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        '503':
+          description: Persistence unavailable or concurrent search capacity exhausted
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '504':
+          description: Both sources timed out
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+components:
+  headers:
+    RequestId:
+      description: Unique request correlation identifier
+      schema:
+        type: string
+        format: uuid
+    NoStore:
+      description: A new search retrieves fresh upstream results
+      schema:
+        type: string
+        example: no-store
+  schemas:
+    SearchResult:
+      type: object
+      required: [searchId, requestId, vin, status, searchedAt, sources, documents]
+      properties:
+        searchId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        vin:
+          type: string
+          pattern: '^[A-HJ-NPR-Z0-9]{17}$'
+        status:
+          type: string
+          enum: [COMPLETE, PARTIAL, FAILED]
+        searchedAt:
+          type: string
+          format: date-time
+        sources:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/SourceSummary'
+        documents:
+          type: array
+          description: Deduplicated by source and sourceDocumentId, sorted newest first, then source and sourceDocumentId.
+          items:
+            $ref: '#/components/schemas/Document'
+    Source:
+      type: string
+      enum: [SALES, SERVICE]
+    SourceSummary:
+      type: object
+      required: [source, status, documentCount]
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        status:
+          type: string
+          enum: [SUCCESS, TIMEOUT, ERROR]
+        documentCount:
+          type: integer
+          minimum: 0
+        errorCode:
+          type: string
+          enum: [UPSTREAM_TIMEOUT, UPSTREAM_HTTP_ERROR, UPSTREAM_UNAVAILABLE, UPSTREAM_INVALID_RESPONSE]
+    Document:
+      type: object
+      required: [id, sourceDocumentId, source, title, type, createdAt]
+      properties:
+        id:
+          type: string
+          example: SERVICE:S-001
+        sourceDocumentId:
+          type: string
+          example: S-001
+        source:
+          $ref: '#/components/schemas/Source'
+        title:
+          type: string
+          example: Service invoice
+        type:
+          type: string
+          enum: [SALES_AGREEMENT, SALES_INVOICE, SERVICE_INVOICE, SERVICE_WORK_ORDER, OTHER]
+        createdAt:
+          type: string
+          format: date-time
+    ApiError:
+      type: object
+      required: [requestId, code, message]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          enum: [INVALID_VIN, PERSISTENCE_UNAVAILABLE, SEARCH_BUSY]
+        message:
+          type: string

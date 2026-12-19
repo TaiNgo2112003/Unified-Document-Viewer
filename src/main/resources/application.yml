@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: unified-document-viewer
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/document_viewer}
+    username: ${DB_USER:viewer}
+    password: ${DB_PASSWORD:viewer_local}
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 2000
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  tomcat:
+    threads:
+      max: 64
+    connection-timeout: 5s
+
+app:
+  search:
+    max-concurrent: ${MAX_CONCURRENT_SEARCHES:32}
+  upstreams:
+    sales-base-url: ${SALES_BASE_URL:http://localhost:8081}
+    service-base-url: ${SERVICE_BASE_URL:http://localhost:8082}
+    connect-timeout: ${UPSTREAM_CONNECT_TIMEOUT:500ms}
+    request-timeout: ${UPSTREAM_REQUEST_TIMEOUT:1500ms}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+      show-details: never

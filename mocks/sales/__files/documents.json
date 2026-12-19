@@ -1,0 +1,16 @@
+{
+  "documents": [
+    {
+      "documentId": "D-001",
+      "name": "Vehicle sales agreement",
+      "category": "AGREEMENT",
+      "uploadedAt": "2025-11-10T08:00:00Z"
+    },
+    {
+      "documentId": "D-002",
+      "name": "Vehicle purchase invoice",
+      "category": "INVOICE",
+      "uploadedAt": "2025-11-10T08:30:00Z"
+    }
+  ]
+}
