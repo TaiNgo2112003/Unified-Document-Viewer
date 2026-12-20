@@ -62,7 +62,9 @@ def main():
         signal.signal(signal.SIGTERM, stop)
         signal.signal(signal.SIGINT, stop)
         try:
-            for _ in range(40):
+            # Free cloud instances have very little CPU during cold startup.
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
                 if mock.poll() is not None:
                     raise RuntimeError("WireMock stopped during startup")
                 try:
