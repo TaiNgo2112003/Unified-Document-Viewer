@@ -11,7 +11,11 @@ public record DossierDetails(
 ) {
     public record VehicleProfile(String vin, String make, String model, int year, String bodyStyle,
                                  String color, String engine, String transmission, String drive,
-                                 String manufacturedAt, String modelAsset, Map<String, String> specifications) {
+                                 String manufacturedAt, String modelAsset, Map<String, String> specifications,
+                                 List<VehiclePhoto> photos) {
+    }
+
+    public record VehiclePhoto(String category, String url) {
     }
 
     public record Issue(String code, Source source, int count) {

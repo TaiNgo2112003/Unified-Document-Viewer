@@ -46,8 +46,13 @@
         </header>
         <section id="vehicle-profile" class="vehicle-profile" hidden>
             <div class="vehicle-visual">
-                <model-viewer id="vehicle-model" camera-controls auto-rotate rotation-per-second="15deg" shadow-intensity="1" environment-image="neutral" alt="Illustrative interactive vehicle model"></model-viewer>
-                <p class="hint">Illustrative 3D model · drag to rotate, scroll to zoom · <a href="/models/ATTRIBUTION.txt">Asset credits</a></p>
+                <div class="vehicle-media-stage">
+                    <img id="vehicle-photo" alt="" width="1536" height="1024" hidden>
+                    <model-viewer id="vehicle-model" camera-controls auto-rotate rotation-per-second="15deg" shadow-intensity="1" environment-image="neutral" alt="Illustrative interactive vehicle model" hidden></model-viewer>
+                </div>
+                <div id="vehicle-media-options" class="vehicle-media-options" role="group" aria-label="Vehicle photos and 3D model"></div>
+                <p id="vehicle-media-caption" class="hint"></p>
+                <p class="hint">Illustrative demo assets · <a href="/models/ATTRIBUTION.txt">Asset credits</a></p>
             </div>
             <div class="vehicle-info">
                 <span class="eyebrow">Factory vehicle record</span>

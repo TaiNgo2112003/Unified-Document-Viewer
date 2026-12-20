@@ -3,3 +3,8 @@ Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarC
 License: https://creativecommons.org/licenses/by/4.0/
 The model is used unmodified as an illustrative 3D asset for a fictional demo vehicle.
 Logos are marks of Khronos Group; their inclusion does not imply endorsement.
+
+The exterior, interior and electric powertrain photographs are AI-generated
+illustrations of the fictional Aster Concept GT, using the rendered concept car
+as a visual reference. They are synthetic demo assets, not actual inspection
+photographs or manufacturer specifications.

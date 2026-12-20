@@ -6,7 +6,7 @@ A dealership employee searches by VIN and receives one consolidated list of Sale
 
 ## Extended vehicle dossier
 
-The browser now uses `GET /api/v1/vehicles/{vin}/dossier`, launching Sales, Service and Vehicle Registry requests concurrently. The registry supplies a synthetic factory profile, detailed specifications, and original certificates. An interactive 3D model can be rotated and zoomed.
+The browser now uses `GET /api/v1/vehicles/{vin}/dossier`, launching Sales, Service and Vehicle Registry requests concurrently. The registry supplies a synthetic factory profile, detailed specifications, and original certificates. The factory gallery displays exterior, interior and electric powertrain photos, followed by an interactive 3D model that can be rotated and zoomed. All photos are generated demo illustrations.
 
 Try **TEST1234567890123** for a verified dossier and **TEST1234567890129** for a deliberate identity and revision incident. The incident demonstrates VIN quarantine, comparison of reported document digests, two conflicting versions, and traceable source references. Availability (COMPLETE/PARTIAL/FAILED) is independent of integrity (VERIFIED/UNVERIFIED/REVIEW_REQUIRED). The original `/documents` endpoint remains available.
 
@@ -158,3 +158,9 @@ The human requested a more compelling technical challenge and an original vehicl
 - Three-source barrier, wrong-VIN quarantine, duplicate/version conflicts, registry failure, legacy compatibility and atomic JSONB snapshot were verified independently.
 - Seven dossier fixture searches using curl returned the expected HTTP, availability and integrity states, including the intentional conflict scenario.
 - Browser verification loaded the actual GLB, rotated the vehicle, displayed technical specs, displayed conflicting versions, excluded the unrelated vehicle record, and recovered to an error state when all systems failed.
+
+### Vehicle visual gallery verification
+
+- `clean verify`: 81 tests passed (30 dossier integration, 38 original integration, 13 VIN unit).
+- The 12 new gallery tests verify source contract ordering, optional/partial photo arrays, invalid path and duplicate category rejection, source isolation, and persistence.
+- Browser smoke: exterior, interior, powertrain and 3D appeared in that order; all images loaded, the GLB loaded upon selection and rotated successfully, and a new VIN reset the gallery to exterior. The controls were also checked at a 390px mobile viewport.

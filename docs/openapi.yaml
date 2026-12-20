@@ -236,6 +236,18 @@ components:
                 drive: {type: string}
                 manufacturedAt: {type: string, format: date}
                 modelAsset: {type: string}
+                photos:
+                  type: array
+                  description: Factory visual records in exterior, interior, powertrain order. The 3D model is a separate final gallery item.
+                  items:
+                    type: object
+                    required: [category, url]
+                    properties:
+                      category:
+                        type: string
+                        enum: [EXTERIOR, INTERIOR, POWERTRAIN]
+                      url:
+                        type: string
                 specifications:
                   type: object
                   additionalProperties: {type: string}

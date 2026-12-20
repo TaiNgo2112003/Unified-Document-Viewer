@@ -1,6 +1,6 @@
 # Vehicle dossier extension — implemented design
 
-The original document search remains a supported API. The extended VIN search introduces a mocked Vehicle Registry, authoritative for the vehicle's factory identity and specification. The registry provides a synthetic factory record, an illustrative 3D model reference, powertrain, dimensions, trim, manufacturing details and a list of original document metadata.
+The original document search remains a supported API. The extended VIN search introduces a mocked Vehicle Registry, authoritative for the vehicle's factory identity and specification. The registry provides a synthetic factory record, an illustrative 3D model reference, powertrain, dimensions, trim, manufacturing details and a list of original document metadata, and photographic visual records.
 
 ## Technical focus: identity and document reconciliation
 
@@ -35,6 +35,17 @@ The registry data and Aster Concept GT identity are synthetic. A local GLB model
 - Search TEST1234567890129 for the integrity incident. The expected result is HTTP 200 and COMPLETE for all three successful source calls, REVIEW_REQUIRED for identity/version integrity, six accepted records, and two issue summaries. Delivery certificate copies form one matched version. Registration revision 2 has two reported digests and revision 1 remains visible as historical evidence.
 - The registry's stored JSONB profile and issue/group evidence are written in the existing snapshot transaction. Quarantined metadata is excluded from both response and document snapshots.
 - This evaluates *reported* document identity and digest agreement. Downloading and independently hashing the actual file contents requires a binary document contract and is a future extension.
+
+## Visual record gallery
+
+The mock registry returns an ordered array of exterior, interior and electric powertrain photos with the profile. The adapter validates each category against its allowlisted local asset path, rejects duplicate/unknown categories or unexpected URLs, and orders the records consistently. Absent photos in an older fixture yield an empty list. Photo references are persisted along with all other profile metadata in the existing JSONB snapshot.
+
+The browser uses the first photo by default, presents three thumbnail buttons and a final interactive 3D model option, and loads the GLB only when selected. The three photographs were created with the built-in ImageGen tool as fictional illustrations using a screenshot of the 3D concept car as a visual reference. The ImageGen prompt set used a screenshot of the concept as reference:
+- Exterior: photorealistic automotive documentation, wide front three-quarter view of a metallic red two-seat electric supercar, black glass roof, dark alloys, neutral gray dealership studio.
+- Interior: wide factory documentation photo through the driver door, charcoal leather bucket seats, red stitching, carbon fiber, minimalist digital instrumentation and red door frame.
+- Powertrain: wide electric vehicle inspection photo showing an open service compartment, compact motor/inverter, orange high-voltage cables, aluminum housings and coolant tubing.
+
+The resulting files are [vehicle-exterior.png](../src/main/resources/static/models/vehicle-exterior.png), [vehicle-interior.png](../src/main/resources/static/models/vehicle-interior.png) and [vehicle-powertrain.png](../src/main/resources/static/models/vehicle-powertrain.png). See the [asset attribution](../src/main/resources/static/models/ATTRIBUTION.txt).
 
 ## Extended architecture
 

@@ -76,7 +76,7 @@ public class RegistryAdapter {
             var profile = new DossierDetails.VehicleProfile(vin, requiredText(node, "make"),
                     requiredText(node, "model"), year, requiredText(node, "bodyStyle"), requiredText(node, "color"),
                     requiredText(node, "engine"), requiredText(node, "transmission"), requiredText(node, "drive"),
-                    LocalDate.parse(requiredText(node, "manufacturedAt")).toString(), asset, specifications(node));
+                    LocalDate.parse(requiredText(node, "manufacturedAt")).toString(), asset, specifications(node), photos(node));
             List<DocumentMetadata> documents = new ArrayList<>();
             for (JsonNode document : node.path("documents")) {
                 documents.add(new DocumentMetadata(requiredText(document, "documentId"), Source.REGISTRY,
@@ -88,6 +88,33 @@ public class RegistryAdapter {
         } catch (IOException | Vin.InvalidVinException | DateTimeParseException exception) {
             throw new InvalidResponseException();
         }
+    }
+
+    private static List<DossierDetails.VehiclePhoto> photos(JsonNode node) {
+        JsonNode input = node.get("photos");
+        if (input == null) {
+            return List.of();
+        }
+        if (!input.isArray()) {
+            throw new InvalidResponseException();
+        }
+        Map<String, String> allowed = Map.of(
+                "EXTERIOR", "/models/vehicle-exterior.png",
+                "INTERIOR", "/models/vehicle-interior.png",
+                "POWERTRAIN", "/models/vehicle-powertrain.png");
+        Map<String, DossierDetails.VehiclePhoto> byCategory = new LinkedHashMap<>();
+        for (JsonNode photo : input) {
+            String category = requiredText(photo, "category");
+            String url = requiredText(photo, "url");
+            if (!url.equals(allowed.get(category)) || byCategory.containsKey(category)) {
+                throw new InvalidResponseException();
+            }
+            byCategory.put(category, new DossierDetails.VehiclePhoto(category, url));
+        }
+        return List.of("EXTERIOR", "INTERIOR", "POWERTRAIN").stream()
+                .filter(byCategory::containsKey)
+                .map(byCategory::get)
+                .toList();
     }
 
     private static String factoryType(String category) {

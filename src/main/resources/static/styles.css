@@ -81,3 +81,12 @@ model-viewer { display: block; width: 100%; height: 330px; background: radial-gr
 #reconciliation-groups p { margin: 7px 0 0; color: #52677c; overflow-wrap: anywhere; }
 .source-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 @media (max-width: 780px) { .vehicle-profile { grid-template-columns: 1fr; } .source-grid { grid-template-columns: 1fr; } model-viewer { height: 255px; } }
+.vehicle-media-stage { width: 100%; aspect-ratio: 3 / 2; background: #dce6ef; overflow: hidden; border-radius: 8px; }
+.vehicle-media-stage > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vehicle-media-stage model-viewer { width: 100%; height: 100%; }
+.vehicle-media-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.media-option { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; border: 1px solid #dce3ea; border-radius: 6px; background: white; color: #415d76; font-size: 11px; font-weight: 600; text-align: center; }
+.media-option[aria-pressed="true"] { border-color: #22618b; box-shadow: 0 0 0 1px #22618b; color: #17496c; }
+.media-option img, .model-icon { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; border-radius: 3px; }
+.model-icon { display: grid; place-items: center; background: #edf3f8; color: #22618b; font-size: 20px; font-weight: 700; }
+@media (max-width: 500px) { .vehicle-media-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -178,3 +178,26 @@ Total time: 20.265 s
 ```
 
 The final automated run covers both API routes, three-source parallelism, integrity and identity reconciliation, source-ID collision isolation, backward compatibility, dossier JSONB storage and transaction rollback. Compose deployment, browser review and curl fixture checks are tracked in the extension submission narrative.
+
+### Vehicle gallery regression cases
+
+The Registry photo references are optional and restricted to local category-specific assets. The public vehicle profile and stored dossier must retain the canonical gallery ordering. Browser rendering of the photos followed by the existing 3D presentation is verified through the UI.
+
+| ID | Scenario | Expected result | Automated test |
+|---|---|---|---|
+| DS-19 | Registry supplies powertrain, exterior and interior photo entries in shuffled order | 200 COMPLETE / VERIFIED, canonical exterior/interior/powertrain order, exact local URLs, unchanged modelAsset; the stored dossier matches the response | `vehiclePhotosFollowCanonicalOrderAndArePersistedWithFactoryProfile` |
+| DS-20 | Registry omits photos or supplies an empty photo array | Factory profile remains valid, photos is an empty array, existing 3D model reference retained | `registryWithoutPhotosRemainsBackwardCompatibleWithEmptyGallery` |
+| DS-21 | External URL, category/path mismatch, duplicate category, unknown category, URL suffix, null URL, non-array photo object or null photo field | Registry source ERROR / UPSTREAM_INVALID_RESPONSE, 200 PARTIAL / UNVERIFIED, profile and Registry documents absent; healthy source preserved and invalid URL absent from the persisted dossier | `rejectsEntireRegistryResponseContainingInvalidOrDuplicatePhotoReference` |
+| DS-22 | Registry supplies interior and powertrain photos only, in reverse order | 200 COMPLETE / VERIFIED, only available categories are returned in canonical order; persisted dossier matches the response | `registryWithPhotoSubsetKeepsOnlyAvailableCategoriesInCanonicalOrder` |
+
+The independent gallery run on 20 December 2026 passed its initial 10 targeted cases. Two additional cases covered a valid photo subset and an explicit null photo field. The complete regression run then passed all 81 test invocations, including the original 69:
+
+```text
+$ ./mvnw -B -ntp clean verify
+Tests run: 30, Failures: 0, Errors: 0, Skipped: 0 -- DossierIntegrationTest
+Tests run: 38, Failures: 0, Errors: 0, Skipped: 0 -- DocumentViewerIntegrationTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- VinTest
+Tests run: 81, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+Total time: 20.462 s
+```

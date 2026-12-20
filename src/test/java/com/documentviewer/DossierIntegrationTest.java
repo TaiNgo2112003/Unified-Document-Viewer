@@ -8,6 +8,8 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -370,6 +372,118 @@ class DossierIntegrationTest {
         assertDossier(response, 200, "PARTIAL", "UNVERIFIED");
         assertNoVehicle(response);
         assertSource(response, "REGISTRY", "ERROR", 0, "UPSTREAM_INVALID_RESPONSE");
+        assertThat(response.body().toString()).doesNotContain("SECRET", "https://example.invalid");
+        assertSnapshot(response);
+    }
+
+    @Test
+    void vehiclePhotosFollowCanonicalOrderAndArePersistedWithFactoryProfile() throws Exception {
+        var registry = registryPayload(VIN);
+        registry.set("photos", JSON.readTree("""
+                [
+                  {"category":"POWERTRAIN","url":"/models/vehicle-powertrain.png"},
+                  {"category":"EXTERIOR","url":"/models/vehicle-exterior.png"},
+                  {"category":"INTERIOR","url":"/models/vehicle-interior.png"}
+                ]
+                """));
+        REGISTRY.respond(200, registry.toString());
+
+        var response = dossier();
+
+        assertDossier(response, 200, "COMPLETE", "VERIFIED");
+        var vehicle = response.body().path("vehicle");
+        assertThat(vehicle.path("photos")).isEqualTo(JSON.readTree("""
+                [
+                  {"category":"EXTERIOR","url":"/models/vehicle-exterior.png"},
+                  {"category":"INTERIOR","url":"/models/vehicle-interior.png"},
+                  {"category":"POWERTRAIN","url":"/models/vehicle-powertrain.png"}
+                ]
+                """));
+        assertThat(vehicle.path("modelAsset").asText()).isEqualTo("/models/concept-car.glb");
+        assertSource(response, "REGISTRY", "SUCCESS", 0, null);
+        assertSnapshot(response);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void registryWithoutPhotosRemainsBackwardCompatibleWithEmptyGallery(boolean explicitEmpty) throws Exception {
+        if (explicitEmpty) {
+            var registry = registryPayload(VIN);
+            registry.putArray("photos");
+            REGISTRY.respond(200, registry.toString());
+        }
+        var response = dossier();
+
+        assertDossier(response, 200, "COMPLETE", "VERIFIED");
+        var vehicle = response.body().path("vehicle");
+        assertThat(vehicle.path("photos").isArray()).isTrue();
+        assertThat(vehicle.path("photos").size()).isZero();
+        assertThat(vehicle.path("modelAsset").asText()).isEqualTo("/models/concept-car.glb");
+        assertSnapshot(response);
+    }
+
+    @Test
+    void registryWithPhotoSubsetKeepsOnlyAvailableCategoriesInCanonicalOrder() throws Exception {
+        var registry = registryPayload(VIN);
+        registry.set("photos", JSON.readTree("""
+                [
+                  {"category":"POWERTRAIN","url":"/models/vehicle-powertrain.png"},
+                  {"category":"INTERIOR","url":"/models/vehicle-interior.png"}
+                ]
+                """));
+        REGISTRY.respond(200, registry.toString());
+
+        var response = dossier();
+
+        assertDossier(response, 200, "COMPLETE", "VERIFIED");
+        assertThat(response.body().path("vehicle").path("photos")).isEqualTo(JSON.readTree("""
+                [
+                  {"category":"INTERIOR","url":"/models/vehicle-interior.png"},
+                  {"category":"POWERTRAIN","url":"/models/vehicle-powertrain.png"}
+                ]
+                """));
+        assertSnapshot(response);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            [{"category":"EXTERIOR","url":"https://example.invalid/SECRET-exterior.png"}]
+            """,
+            """
+            [{"category":"EXTERIOR","url":"/models/vehicle-interior.png"}]
+            """,
+            """
+            [{"category":"EXTERIOR","url":"/models/vehicle-exterior.png"},
+             {"category":"EXTERIOR","url":"/models/vehicle-exterior.png"}]
+            """,
+            """
+            [{"category":"CABIN","url":"/models/vehicle-interior.png"}]
+            """,
+            """
+            [{"category":"POWERTRAIN","url":"/models/vehicle-powertrain.png?SECRET=true"}]
+            """,
+            """
+            [{"category":"INTERIOR","url":null}]
+            """,
+            """
+            {"category":"INTERIOR","url":"/models/vehicle-interior.png"}
+            """,
+            "null"
+    })
+    void rejectsEntireRegistryResponseContainingInvalidOrDuplicatePhotoReference(String photos) throws Exception {
+        SALES.respond(200, salesPayload(salesDocument("HEALTHY", VIN, KEY, 1, DIGEST_A)));
+        var registry = registryPayload(VIN, factoryDocument("SECRET-REGISTRY", VIN, KEY, 1, DIGEST_A));
+        registry.set("photos", JSON.readTree(photos));
+        REGISTRY.respond(200, registry.toString());
+
+        var response = dossier();
+
+        assertDossier(response, 200, "PARTIAL", "UNVERIFIED");
+        assertNoVehicle(response);
+        assertSource(response, "REGISTRY", "ERROR", 0, "UPSTREAM_INVALID_RESPONSE");
+        assertSource(response, "SALES", "SUCCESS", 1, null);
+        assertThat(documentIds(response)).containsExactly("SALES:HEALTHY");
         assertThat(response.body().toString()).doesNotContain("SECRET", "https://example.invalid");
         assertSnapshot(response);
     }

@@ -40,5 +40,19 @@
     "Height": "1,225 mm",
     "Wheelbase": "2,750 mm",
     "Seats": "2"
-  }
+  },
+  "photos": [
+    {
+      "category": "EXTERIOR",
+      "url": "/models/vehicle-exterior.png"
+    },
+    {
+      "category": "INTERIOR",
+      "url": "/models/vehicle-interior.png"
+    },
+    {
+      "category": "POWERTRAIN",
+      "url": "/models/vehicle-powertrain.png"
+    }
+  ]
 }

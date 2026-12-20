@@ -13,6 +13,9 @@ const caption = document.querySelector("#table-caption");
 const rows = document.querySelector("#document-rows");
 const profilePanel = document.querySelector("#vehicle-profile");
 const vehicleModel = document.querySelector("#vehicle-model");
+const vehiclePhoto = document.querySelector("#vehicle-photo");
+const mediaOptions = document.querySelector("#vehicle-media-options");
+const mediaCaption = document.querySelector("#vehicle-media-caption");
 const integrityPanel = document.querySelector("#integrity-panel");
 
 function displayLabel(value) {
@@ -38,6 +41,10 @@ function resetResult(vin) {
     rows.replaceChildren();
     profilePanel.hidden = true;
     vehicleModel.removeAttribute("src");
+    vehicleModel.hidden = true;
+    vehiclePhoto.removeAttribute("src");
+    vehiclePhoto.hidden = true;
+    mediaOptions.replaceChildren();
     integrityPanel.hidden = true;
     tableContainer.hidden = true;
     feedback.hidden = true;
@@ -103,8 +110,61 @@ function renderVehicle(vehicle) {
         item.append(term, detail);
         specs.append(item);
     }
-    vehicleModel.setAttribute("src", vehicle.modelAsset);
+    renderVehicleMedia(vehicle);
     profilePanel.hidden = false;
+}
+
+function renderVehicleMedia(vehicle) {
+    const labels = { EXTERIOR: "Exterior", INTERIOR: "Interior", POWERTRAIN: "Powertrain" };
+    const photos = vehicle.photos ?? [];
+    const tabs = [];
+    mediaOptions.replaceChildren();
+
+    function selectMedia(button, photo) {
+        for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab === button));
+        if (photo) {
+            vehicleModel.hidden = true;
+            vehiclePhoto.hidden = false;
+            vehiclePhoto.src = photo.url;
+            vehiclePhoto.alt = "Illustrative vehicle " + labels[photo.category].toLowerCase();
+            mediaCaption.textContent = labels[photo.category] + " · AI-generated illustration";
+        } else {
+            vehiclePhoto.hidden = true;
+            vehicleModel.hidden = false;
+            if (!vehicleModel.hasAttribute("src")) vehicleModel.setAttribute("src", vehicle.modelAsset);
+            mediaCaption.textContent = "Interactive 3D model · drag to rotate, scroll to zoom";
+        }
+    }
+
+    for (const photo of photos) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "media-option";
+        const thumb = document.createElement("img");
+        thumb.src = photo.url;
+        thumb.alt = "";
+        thumb.width = 140;
+        thumb.height = 90;
+        const label = document.createElement("span");
+        label.textContent = labels[photo.category];
+        button.append(thumb, label);
+        button.addEventListener("click", () => selectMedia(button, photo));
+        tabs.push(button);
+        mediaOptions.append(button);
+    }
+    const modelButton = document.createElement("button");
+    modelButton.type = "button";
+    modelButton.className = "media-option model-option";
+    const icon = document.createElement("span");
+    icon.className = "model-icon";
+    icon.textContent = "360°";
+    const label = document.createElement("span");
+    label.textContent = "3D model";
+    modelButton.append(icon, label);
+    modelButton.addEventListener("click", () => selectMedia(modelButton, null));
+    tabs.push(modelButton);
+    mediaOptions.append(modelButton);
+    selectMedia(tabs[0], photos[0] ?? null);
 }
 
 function renderIntegrity(result) {
