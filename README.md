@@ -24,6 +24,16 @@ curl -i http://localhost:8080/api/v1/vehicles/TEST1234567890129/dossier
 - [Independent test cases](docs/TEST_CASES.md) — acceptance criteria and verification evidence.
 - [Video presentation script](docs/VIDEO_SCRIPT.md) — suggested 7–8 minute walkthrough.
 
+## Public cloud demo
+
+Open [vehicle-viewer.trustwowdev.io.vn](https://vehicle-viewer.trustwowdev.io.vn). The service runs on Render (Singapore) with a managed PostgreSQL 16 instance on its private network. Cloudflare manages the public DNS CNAME, and Render terminates HTTPS. The deployment does not rely on the developer's computer.
+
+The private GitHub repository and `render.yaml` Blueprint reproduce the infrastructure. A cloud-specific Dockerfile starts the same Spring Boot JAR and a lightweight WireMock JVM using the existing three logical mock API contracts. The cloud entrypoint namespaces fixture files, interprets the managed PostgreSQL connection URL without logging credentials, and allows slower startup on the free compute plan. The cloud timeout configuration deliberately accommodates slower CPU, with longer delay fixtures for fault scenarios. The original Docker Compose topology remains available for independent local testing.
+
+The cloud configuration was verified on the public HTTPS domain with all seven dossier fixtures, including both-source/three-source timeout behavior, integrity conflicts, and the browser gallery including its interactive 3D model. The Render-managed database was provisioned independently and the health/readiness and persistent search endpoints succeeded.
+
+The free Render service may sleep after inactivity and can take time to wake. Free Render PostgreSQL instances expire after 30 days; migrate to a longer-lived PostgreSQL plan/provider if the demonstration is needed beyond that period.
+
 ## Run locally
 
 ### Docker Compose (recommended)
