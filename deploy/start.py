@@ -40,6 +40,9 @@ def prepare_fixtures(root):
             response = mapping.get("response", {})
             if "bodyFileName" in response:
                 response["bodyFileName"] = f"{source}/{response['bodyFileName']}"
+            # Preserve deliberate timeouts with the cloud-specific 4 s deadline.
+            if response.get("fixedDelayMilliseconds", 0) >= 1500:
+                response["fixedDelayMilliseconds"] = 7000
             (mappings / f"{source}-{path.name}").write_text(json.dumps(mapping))
 
 
@@ -76,7 +79,8 @@ def main():
                 raise RuntimeError("WireMock was not ready")
             env.update(SALES_BASE_URL="http://127.0.0.1:8081",
                        SERVICE_BASE_URL="http://127.0.0.1:8081",
-                       REGISTRY_BASE_URL="http://127.0.0.1:8081")
+                       REGISTRY_BASE_URL="http://127.0.0.1:8081",
+                       UPSTREAM_REQUEST_TIMEOUT="4000ms", UPSTREAM_CONNECT_TIMEOUT="1500ms")
             app = subprocess.Popen(
                 ["java", "-Xmx232m", "-XX:ActiveProcessorCount=2", "-jar", "/app/app.jar"], env=env)
             while app.poll() is None and mock.poll() is None:
