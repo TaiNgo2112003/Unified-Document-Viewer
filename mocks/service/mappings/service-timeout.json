@@ -14,7 +14,7 @@
     "headers": {
       "Content-Type": "application/json"
     },
-    "bodyFileName": "documents.json",
-    "fixedDelayMilliseconds": 2500
+    "fixedDelayMilliseconds": 2500,
+    "bodyFileName": "service-timeout.json"
   }
 }

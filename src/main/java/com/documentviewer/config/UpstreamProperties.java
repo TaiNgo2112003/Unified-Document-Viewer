@@ -9,12 +9,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record UpstreamProperties(
         URI salesBaseUrl,
         URI serviceBaseUrl,
+        URI registryBaseUrl,
         Duration connectTimeout,
         Duration requestTimeout
 ) {
     public UpstreamProperties {
         validateUrl(salesBaseUrl);
         validateUrl(serviceBaseUrl);
+        validateUrl(registryBaseUrl);
         if (connectTimeout == null || connectTimeout.isNegative() || connectTimeout.isZero()
                 || requestTimeout == null || requestTimeout.toMillis() < 1) {
             throw new IllegalArgumentException("Upstream timeouts must be positive.");

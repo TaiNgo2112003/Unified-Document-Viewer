@@ -1,6 +1,8 @@
 package com.documentviewer.persistence;
 
 import com.documentviewer.domain.DocumentMetadata;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.documentviewer.domain.SearchResult;
 import com.documentviewer.domain.SourceResult;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,16 +17,18 @@ import java.time.ZoneOffset;
 @Repository
 public class SearchSnapshotRepository {
     private final JdbcClient jdbc;
+    private final ObjectMapper mapper;
 
-    public SearchSnapshotRepository(JdbcClient jdbc) {
+    public SearchSnapshotRepository(JdbcClient jdbc, ObjectMapper mapper) {
         this.jdbc = jdbc;
+        this.mapper = mapper;
     }
 
     @Transactional
     public void save(SearchResult result) {
         jdbc.sql("""
-                INSERT INTO search_snapshot (id, request_id, vin, status, searched_at, duration_ms)
-                VALUES (:id, :requestId, :vin, :status, :searchedAt, :durationMs)
+                INSERT INTO search_snapshot (id, request_id, vin, status, searched_at, duration_ms, dossier)
+                VALUES (:id, :requestId, :vin, :status, :searchedAt, :durationMs, CAST(:dossier AS jsonb))
                 """)
                 .param("id", result.searchId())
                 .param("requestId", result.requestId())
@@ -32,6 +36,7 @@ public class SearchSnapshotRepository {
                 .param("status", result.status().name())
                 .param("searchedAt", utc(result.searchedAt()))
                 .param("durationMs", result.durationMs())
+                .param("dossier", dossierJson(result), Types.VARCHAR)
                 .update();
 
         for (SourceResult source : result.sources()) {
@@ -60,6 +65,17 @@ public class SearchSnapshotRepository {
                     .param("type", document.type())
                     .param("createdAt", utc(document.createdAt()))
                     .update();
+        }
+    }
+
+    private String dossierJson(SearchResult result) {
+        if (result.dossier() == null) {
+            return null;
+        }
+        try {
+            return mapper.writeValueAsString(result.dossier());
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Unable to serialize dossier", exception);
         }
     }
 

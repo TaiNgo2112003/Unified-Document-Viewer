@@ -26,6 +26,18 @@ final class UpstreamDocuments {
         }
     }
 
+    static String optionalText(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value != null && value.isTextual() && !value.textValue().isBlank()
+                ? value.textValue() : null;
+    }
+
+    static Integer optionalRevision(JsonNode node) {
+        JsonNode value = node.get("revision");
+        return value != null && value.isIntegralNumber() && value.canConvertToInt() && value.intValue() > 0
+                ? value.intValue() : null;
+    }
+
     static String requiredText(JsonNode node, String field) {
         JsonNode value = node.get(field);
         if (value == null || !value.isTextual() || value.textValue().isBlank()) {

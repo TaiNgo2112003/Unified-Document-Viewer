@@ -1,11 +1,14 @@
 package com.documentviewer.application;
 
 import com.documentviewer.domain.DocumentMetadata;
+import com.documentviewer.domain.DossierDetails;
+import com.documentviewer.domain.RegistryResult;
 import com.documentviewer.domain.SearchResult;
 import com.documentviewer.domain.SearchStatus;
 import com.documentviewer.domain.SourceResult;
 import com.documentviewer.domain.SourceStatus;
 import com.documentviewer.integration.SalesAdapter;
+import com.documentviewer.integration.RegistryAdapter;
 import com.documentviewer.integration.ServiceAdapter;
 import com.documentviewer.persistence.SearchSnapshotRepository;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -38,13 +41,16 @@ public class DocumentAggregationService {
 
     private final SalesAdapter sales;
     private final ServiceAdapter service;
+    private final RegistryAdapter registry;
+    private final DossierReconciler reconciler;
     private final SearchSnapshotRepository repository;
     private final Clock clock;
     private final MeterRegistry metrics;
     private final Semaphore searchCapacity;
 
     public DocumentAggregationService(
-            SalesAdapter sales, ServiceAdapter service, SearchSnapshotRepository repository,
+            SalesAdapter sales, ServiceAdapter service, RegistryAdapter registry,
+            DossierReconciler reconciler, SearchSnapshotRepository repository,
             Clock clock, MeterRegistry metrics, @Value("${app.search.max-concurrent:32}") int maxConcurrent
     ) {
         if (maxConcurrent < 1) {
@@ -52,6 +58,8 @@ public class DocumentAggregationService {
         }
         this.sales = sales;
         this.service = service;
+        this.registry = registry;
+        this.reconciler = reconciler;
         this.repository = repository;
         this.clock = clock;
         this.metrics = metrics;
@@ -59,27 +67,47 @@ public class DocumentAggregationService {
     }
 
     public SearchResult search(String vin, UUID requestId) {
+        return search(vin, requestId, false);
+    }
+
+    public SearchResult searchDossier(String vin, UUID requestId) {
+        return search(vin, requestId, true);
+    }
+
+    private SearchResult search(String vin, UUID requestId, boolean includeRegistry) {
         long started = System.nanoTime();
         if (!searchCapacity.tryAcquire()) {
             recordSearch("SEARCH_BUSY", started);
             throw new SearchUnavailableException("SEARCH_BUSY", "Search capacity is temporarily exhausted.");
         }
         try {
-            return aggregateAndPersist(vin, requestId, started);
+            return aggregateAndPersist(vin, requestId, started, includeRegistry);
         } finally {
             searchCapacity.release();
         }
     }
 
-    private SearchResult aggregateAndPersist(String vin, UUID requestId, long started) {
+    private SearchResult aggregateAndPersist(String vin, UUID requestId, long started, boolean includeRegistry) {
         Instant searchedAt = clock.instant();
         UUID searchId = UUID.randomUUID();
 
         CompletableFuture<SourceResult> salesResult = sales.search(vin, requestId);
         CompletableFuture<SourceResult> serviceResult = service.search(vin, requestId);
-        // Both HTTP operations have already started before either is awaited.
-        List<SourceResult> sources = List.of(
-                deduplicate(salesResult.join()), deduplicate(serviceResult.join()));
+        // Every enabled call starts before any response is awaited.
+        CompletableFuture<RegistryResult> registryResult = includeRegistry ? registry.search(vin, requestId) : null;
+        List<SourceResult> sources;
+        DossierDetails dossier = null;
+        if (includeRegistry) {
+            RegistryResult vehicle = registryResult.join();
+            DossierReconciler.Reconciled reconciled = reconciler.reconcile(vin,
+                    List.of(salesResult.join(), serviceResult.join(), vehicle.source()), vehicle.profile());
+            sources = reconciled.sources();
+            dossier = reconciled.dossier();
+            metrics.counter("document.dossier.integrity", "status", dossier.integrityStatus()).increment();
+        } else {
+            sources = List.of(deduplicate(checkReportedVin(vin, salesResult.join())),
+                    deduplicate(checkReportedVin(vin, serviceResult.join())));
+        }
 
         List<DocumentMetadata> documents = sources.stream()
                 .flatMap(source -> source.documents().stream())
@@ -87,13 +115,14 @@ public class DocumentAggregationService {
                 .toList();
         long successfulSources = sources.stream()
                 .filter(source -> source.status() == SourceStatus.SUCCESS).count();
-        SearchStatus status = switch ((int) successfulSources) {
-            case 2 -> SearchStatus.COMPLETE;
-            case 1 -> SearchStatus.PARTIAL;
-            default -> SearchStatus.FAILED;
-        };
+        SearchStatus status = successfulSources == sources.size() ? SearchStatus.COMPLETE
+                : successfulSources == 0 ? SearchStatus.FAILED : SearchStatus.PARTIAL;
         SearchResult result = new SearchResult(searchId, requestId, vin, searchedAt,
-                status, elapsedMs(started), sources, documents);
+                status, elapsedMs(started), sources, documents, dossier);
+        for (SourceResult source : sources) {
+            log.info("source_reconciled requestId={} source={} status={} documentCount={} errorCode={}",
+                    requestId, source.source(), source.status(), source.documents().size(), source.errorCode());
+        }
 
         try {
             repository.save(result);
@@ -108,6 +137,14 @@ public class DocumentAggregationService {
         recordSearch(status.name(), started);
         log.info("search_completed requestId={} searchId={} status={} documentCount={} durationMs={}",
                 requestId, searchId, status, documents.size(), elapsedMs(started));
+        return result;
+    }
+
+    private SourceResult checkReportedVin(String vin, SourceResult result) {
+        if (result.documents().stream().anyMatch(document -> document.reportedVin() != null
+                && !DossierReconciler.matchesVin(vin, document.reportedVin()))) {
+            return SourceResult.failure(result.source(), SourceStatus.ERROR, "UPSTREAM_VIN_MISMATCH", result.durationMs());
+        }
         return result;
     }
 

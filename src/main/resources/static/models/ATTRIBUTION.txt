@@ -1,0 +1,5 @@
+Car Concept, model and textures © 2024 Darmstadt Graphics Group GmbH / Eric Chadwick.
+Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+License: https://creativecommons.org/licenses/by/4.0/
+The model is used unmodified as an illustrative 3D asset for a fictional demo vehicle.
+Logos are marks of Khronos Group; their inclusion does not imply endorsement.

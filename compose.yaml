@@ -29,6 +29,13 @@ services:
       - "127.0.0.1:8082:8080"
     volumes:
       - ./mocks/service:/home/wiremock:ro
+  registry:
+    image: wiremock/wiremock:3.13.1
+    command: ["--disable-request-logging"]
+    ports:
+      - "127.0.0.1:8083:8080"
+    volumes:
+      - ./mocks/registry:/home/wiremock:ro
   app:
     build: .
     environment:
@@ -37,12 +44,15 @@ services:
       DB_PASSWORD: viewer_local
       SALES_BASE_URL: http://sales:8080
       SERVICE_BASE_URL: http://service:8080
+      REGISTRY_BASE_URL: http://registry:8080
     depends_on:
       postgres:
         condition: service_healthy
       sales:
         condition: service_started
       service:
+        condition: service_started
+      registry:
         condition: service_started
     ports:
       - "127.0.0.1:${VIEWER_PORT:-8080}:8080"

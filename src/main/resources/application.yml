@@ -26,6 +26,7 @@ app:
     max-concurrent: ${MAX_CONCURRENT_SEARCHES:32}
   upstreams:
     sales-base-url: ${SALES_BASE_URL:http://localhost:8081}
+    registry-base-url: ${REGISTRY_BASE_URL:http://localhost:8083}
     service-base-url: ${SERVICE_BASE_URL:http://localhost:8082}
     connect-timeout: ${UPSTREAM_CONNECT_TIMEOUT:500ms}
     request-timeout: ${UPSTREAM_REQUEST_TIMEOUT:1500ms}

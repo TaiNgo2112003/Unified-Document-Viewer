@@ -1,5 +1,9 @@
 # Unified Document Viewer — System Design
 
+## Vehicle dossier extension
+
+The implementation now also offers a three-source vehicle dossier with an independently mocked factory registry, interactive 3D profile and cross-system document integrity reconciliation. See [Dossier Extension](DOSSIER_EXTENSION.md) for its algorithms, scope, evidence and demonstration. The original two-source endpoint remains the baseline for the challenge.
+
 ## 1. Problem and scope
 
 A dealership employee needs to find the documents associated with a vehicle without separately searching Sales and Service systems. The selected service layer is the **backend**: a REST API integrating two real HTTP mock servers and storing each completed search in a persistent relational database. A small browser-based client harness demonstrates the search flow.

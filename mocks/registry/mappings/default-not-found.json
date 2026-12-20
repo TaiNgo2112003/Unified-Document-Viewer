@@ -1,0 +1,10 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/registry/vehicles/[^/]+"
+  },
+  "response": {
+    "status": 404
+  }
+}

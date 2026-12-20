@@ -9,6 +9,6 @@
     "headers": {
       "Content-Type": "application/json"
     },
-    "bodyFileName": "documents.json"
+    "bodyFileName": "service-timeout.json"
   }
 }

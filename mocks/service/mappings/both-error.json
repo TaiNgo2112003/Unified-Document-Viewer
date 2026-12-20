@@ -10,7 +10,7 @@
     }
   },
   "response": {
-    "status": 503,
+    "status": 500,
     "headers": {
       "Content-Type": "application/json"
     }

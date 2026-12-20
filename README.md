@@ -4,6 +4,19 @@
 
 A dealership employee searches by VIN and receives one consolidated list of Sales and Service document metadata. The backend contacts two independent mock HTTP APIs concurrently, normalizes their contracts, reports source availability and persists each search snapshot in PostgreSQL. A small same-origin web client is included for demonstration.
 
+## Extended vehicle dossier
+
+The browser now uses `GET /api/v1/vehicles/{vin}/dossier`, launching Sales, Service and Vehicle Registry requests concurrently. The registry supplies a synthetic factory profile, detailed specifications, and original certificates. An interactive 3D model can be rotated and zoomed.
+
+Try **TEST1234567890123** for a verified dossier and **TEST1234567890129** for a deliberate identity and revision incident. The incident demonstrates VIN quarantine, comparison of reported document digests, two conflicting versions, and traceable source references. Availability (COMPLETE/PARTIAL/FAILED) is independent of integrity (VERIFIED/UNVERIFIED/REVIEW_REQUIRED). The original `/documents` endpoint remains available.
+
+- [Vehicle dossier design and integrity rules](docs/DOSSIER_EXTENSION.md)
+- [3D asset attribution](src/main/resources/static/models/ATTRIBUTION.txt)
+
+```bash
+curl -i http://localhost:8080/api/v1/vehicles/TEST1234567890129/dossier
+```
+
 ## Design
 
 - [System Design Document](docs/SYSTEM_DESIGN.md) — architecture, data flow, technology rationale, assumptions, observability and GenAI-assisted design.
@@ -15,7 +28,7 @@ A dealership employee searches by VIN and receives one consolidated list of Sale
 
 ### Docker Compose (recommended)
 
-Prerequisites: Docker Engine/Desktop with Compose, network access to download images, and free local ports 8080, 8081, 8082 and 5432.
+Prerequisites: Docker Engine/Desktop with Compose, network access to download images, and free local ports 8080, 8081, 8082, 8083 and 5432.
 
 ```bash
 docker compose up --build -d
@@ -32,6 +45,7 @@ If port 8080 is already occupied, run `VIEWER_PORT=8090 docker compose up --buil
 | Viewer API and client harness | http://localhost:8080 |
 | Sales mock | http://localhost:8081 |
 | Service mock | http://localhost:8082 |
+| Vehicle Registry mock | http://localhost:8083 |
 | PostgreSQL | localhost:5432 |
 
 The published ports bind to loopback. The Compose database credentials are synthetic local development credentials. Flyway creates the schema automatically and the named volume preserves search snapshots across restarts.
@@ -48,14 +62,14 @@ The volume is retained by the normal shutdown command.
 Prerequisites: Java 21, Docker running for PostgreSQL and the mocks. Maven Wrapper downloads Maven 3.9.12 on the first run.
 
 ```bash
-docker compose up -d postgres sales service
+docker compose up -d postgres sales service registry
 ./mvnw -B -ntp -DskipTests package
 java -jar target/unified-document-viewer-0.1.0.jar
 ```
 
 On Windows, use `mvnw.cmd` in place of `./mvnw`. Start only one backend on port 8080.
 
-Configuration can be overridden using `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SALES_BASE_URL`, `SERVICE_BASE_URL`, `UPSTREAM_CONNECT_TIMEOUT` (default 500ms), `UPSTREAM_REQUEST_TIMEOUT` (default 1500ms), `MAX_CONCURRENT_SEARCHES` (default 32), and `PORT`.
+Configuration can be overridden using `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SALES_BASE_URL`, `SERVICE_BASE_URL`, `REGISTRY_BASE_URL`, `UPSTREAM_CONNECT_TIMEOUT` (default 500ms), `UPSTREAM_REQUEST_TIMEOUT` (default 1500ms), `MAX_CONCURRENT_SEARCHES` (default 32), and `PORT`.
 
 ## Try the API and UI
 
@@ -65,7 +79,7 @@ curl -i http://localhost:8080/api/v1/vehicles/TEST1234567890125/documents
 curl -i http://localhost:8080/api/v1/vehicles/INVALID/documents
 ```
 
-Use these synthetic VINs in the input form or in the API path.
+The following counts apply to the original two-source /documents API. The browser dossier additionally includes Registry documents.
 
 | VIN | Expected HTTP | Search outcome |
 |---|---:|---|
@@ -135,3 +149,12 @@ This implementation follows the available Scenario D excerpt; additional criteri
 - Browser: isolated headless Chromium submitted eight searches (all seven fixture scenarios plus a lowercase VIN), verified source status, result counts, empty/error messages and recovery, and inspected desktop/mobile layouts. No page errors were observed.
 - Persistence: 33 snapshots were present before restarting PostgreSQL and the application, and the same 33 remained afterward. Health returned `UP`.
 - Synthetic local smoke test: 20 complete searches submitted through 10 concurrent workers all succeeded; p50 0.485 s, p95 0.498 s, max 0.499 s. These measurements describe this fixture workload on the development machine.
+
+### Vehicle dossier extension verification
+
+The human requested a more compelling technical challenge and an original vehicle record service. The extension uses identity quarantine and cross-system revision reconciliation. A peer verifier wrote 18 additional integration cases independently, and exposed a subtle defect in duplicate handling: equivalent SHA-256 hexadecimal strings in different case were treated as a source-ID collision. Normalizing the digest during equality comparison fixed the defect without suppressing genuinely different digests.
+
+- Full clean verify: **69 tests passed** (18 new dossier, 38 original integration, 13 VIN unit).
+- Three-source barrier, wrong-VIN quarantine, duplicate/version conflicts, registry failure, legacy compatibility and atomic JSONB snapshot were verified independently.
+- Seven dossier fixture searches using curl returned the expected HTTP, availability and integrity states, including the intentional conflict scenario.
+- Browser verification loaded the actual GLB, rotated the vehicle, displayed technical specs, displayed conflicting versions, excluded the unrelated vehicle record, and recovered to an error state when all systems failed.

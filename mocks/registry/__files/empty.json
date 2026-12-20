@@ -1,0 +1,23 @@
+{
+  "vin": "TEST1234567890124",
+  "make": "Aster",
+  "model": "Concept GT",
+  "year": 2025,
+  "bodyStyle": "Sports concept",
+  "color": "Metallic red",
+  "engine": "Dual motor EV \u00b7 280 kW",
+  "transmission": "Single-speed automatic",
+  "drive": "AWD",
+  "manufacturedAt": "2025-10-18",
+  "modelAsset": "/models/concept-car.glb",
+  "documents": [],
+  "specifications": {
+    "Battery capacity": "82 kWh",
+    "Electric range": "465 km (illustrative)",
+    "Length": "4,580 mm",
+    "Width": "1,980 mm",
+    "Height": "1,225 mm",
+    "Wheelbase": "2,750 mm",
+    "Seats": "2"
+  }
+}

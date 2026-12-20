@@ -1,0 +1,24 @@
+{
+  "documents": [
+    {
+      "documentId": "D-001",
+      "name": "Vehicle sales agreement",
+      "category": "AGREEMENT",
+      "uploadedAt": "2025-11-10T08:00:00Z",
+      "vin": "TEST1234567890126",
+      "logicalKey": "SALE-AGREEMENT",
+      "revision": 1,
+      "contentSha256": "c61a1473ec03c604da6e48d88eff1f5e6de6ddac12218d8ab84bc13b5216a0e5"
+    },
+    {
+      "documentId": "D-002",
+      "name": "Vehicle purchase invoice",
+      "category": "INVOICE",
+      "uploadedAt": "2025-11-10T08:00:00Z",
+      "vin": "TEST1234567890126",
+      "logicalKey": "PURCHASE-INVOICE",
+      "revision": 1,
+      "contentSha256": "8fddb309b1d402781fd82f46e1445ae3e063c7c2eb33485ac56716329730bd27"
+    }
+  ]
+}

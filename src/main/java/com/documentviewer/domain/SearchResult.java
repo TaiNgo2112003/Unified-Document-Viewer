@@ -12,7 +12,8 @@ public record SearchResult(
         SearchStatus status,
         long durationMs,
         List<SourceResult> sources,
-        List<DocumentMetadata> documents
+        List<DocumentMetadata> documents,
+        DossierDetails dossier
 ) {
     public SearchResult {
         sources = List.copyOf(sources);

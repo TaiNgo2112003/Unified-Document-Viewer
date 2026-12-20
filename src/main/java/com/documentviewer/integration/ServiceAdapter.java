@@ -43,7 +43,9 @@ public class ServiceAdapter {
                 default -> "OTHER";
             };
             documents.add(new DocumentMetadata(requiredText(node, "recordId"), Source.SERVICE,
-                    requiredText(node, "description"), type, timestamp(node, "recordedOn")));
+                    requiredText(node, "description"), type, timestamp(node, "recordedOn"),
+                    UpstreamDocuments.optionalText(node, "vin"), UpstreamDocuments.optionalText(node, "logicalKey"),
+                    UpstreamDocuments.optionalRevision(node), UpstreamDocuments.optionalText(node, "contentSha256")));
         }
         return documents;
     }

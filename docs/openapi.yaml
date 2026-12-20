@@ -78,6 +78,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SearchResult'
+  /api/v1/vehicles/{vin}/dossier:
+    get:
+      operationId: searchVehicleDossier
+      summary: Search the three sources and reconcile document identity and revisions
+      parameters:
+        - name: vin
+          in: path
+          required: true
+          schema:
+            type: string
+          example: TEST1234567890129
+      responses:
+        '200':
+          description: Complete or partial dossier. Integrity status is independent of source availability.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierResult'
+        '400':
+          description: Invalid VIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '502':
+          description: All sources failed, at least one with a non-timeout error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierResult'
+        '503':
+          description: Persistence unavailable or search capacity exhausted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '504':
+          description: All sources timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DossierResult'
 components:
   headers:
     RequestId:
@@ -113,7 +155,7 @@ components:
         sources:
           type: array
           minItems: 2
-          maxItems: 2
+          maxItems: 3
           items:
             $ref: '#/components/schemas/SourceSummary'
         documents:
@@ -123,7 +165,7 @@ components:
             $ref: '#/components/schemas/Document'
     Source:
       type: string
-      enum: [SALES, SERVICE]
+      enum: [SALES, SERVICE, REGISTRY]
     SourceSummary:
       type: object
       required: [source, status, documentCount]
@@ -138,7 +180,7 @@ components:
           minimum: 0
         errorCode:
           type: string
-          enum: [UPSTREAM_TIMEOUT, UPSTREAM_HTTP_ERROR, UPSTREAM_UNAVAILABLE, UPSTREAM_INVALID_RESPONSE]
+          enum: [UPSTREAM_TIMEOUT, UPSTREAM_HTTP_ERROR, UPSTREAM_UNAVAILABLE, UPSTREAM_INVALID_RESPONSE, UPSTREAM_VIN_MISMATCH]
     Document:
       type: object
       required: [id, sourceDocumentId, source, title, type, createdAt]
@@ -156,7 +198,7 @@ components:
           example: Service invoice
         type:
           type: string
-          enum: [SALES_AGREEMENT, SALES_INVOICE, SERVICE_INVOICE, SERVICE_WORK_ORDER, OTHER]
+          enum: [SALES_AGREEMENT, SALES_INVOICE, SERVICE_INVOICE, SERVICE_WORK_ORDER, FACTORY_BUILD_CERTIFICATE, FACTORY_CONFORMITY_CERTIFICATE, FACTORY_REGISTRATION, OTHER]
         createdAt:
           type: string
           format: date-time
@@ -172,3 +214,68 @@ components:
           enum: [INVALID_VIN, PERSISTENCE_UNAVAILABLE, SEARCH_BUSY]
         message:
           type: string
+
+    DossierResult:
+      allOf:
+        - $ref: '#/components/schemas/SearchResult'
+        - type: object
+          required: [vehicle, integrityStatus, issues, groups]
+          properties:
+            vehicle:
+              type: object
+              nullable: true
+              properties:
+                vin: {type: string}
+                make: {type: string}
+                model: {type: string}
+                year: {type: integer}
+                bodyStyle: {type: string}
+                color: {type: string}
+                engine: {type: string}
+                transmission: {type: string}
+                drive: {type: string}
+                manufacturedAt: {type: string, format: date}
+                modelAsset: {type: string}
+                specifications:
+                  type: object
+                  additionalProperties: {type: string}
+            integrityStatus:
+              type: string
+              enum: [VERIFIED, UNVERIFIED, REVIEW_REQUIRED]
+            issues:
+              type: array
+              items:
+                type: object
+                required: [code, count]
+                properties:
+                  code:
+                    type: string
+                    enum: [VIN_MISMATCH, VIN_MISSING, SOURCE_ID_COLLISION, UNLINKED_DOCUMENT, REVISION_CONFLICT]
+                  source:
+                    type: string
+                    nullable: true
+                    enum: [SALES, SERVICE, REGISTRY, null]
+                  count:
+                    type: integer
+                    minimum: 1
+            groups:
+              type: array
+              items:
+                type: object
+                required: [logicalKey, status, versions]
+                properties:
+                  logicalKey: {type: string}
+                  status:
+                    type: string
+                    enum: [SINGLE, MATCHED, CONFLICT, UNLINKED]
+                  versions:
+                    type: array
+                    items:
+                      type: object
+                      required: [revision, contentSha256, documentIds]
+                      properties:
+                        revision: {type: integer, nullable: true}
+                        contentSha256: {type: string, nullable: true}
+                        documentIds:
+                          type: array
+                          items: {type: string}

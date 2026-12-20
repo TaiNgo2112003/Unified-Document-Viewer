@@ -1,0 +1,24 @@
+{
+  "documents": [
+    {
+      "documentId": "D-101",
+      "name": "Delivery inspection certificate",
+      "category": "AGREEMENT",
+      "uploadedAt": "2025-11-10T08:00:00Z",
+      "vin": "TEST1234567890129",
+      "logicalKey": "DELIVERY-CERT",
+      "revision": 1,
+      "contentSha256": "6ec11d88867d67f3de30a192cf77475f3f5ed26d0b26d79bfc3d6034303cde87"
+    },
+    {
+      "documentId": "D-102",
+      "name": "Registration certificate revision 2",
+      "category": "AGREEMENT",
+      "uploadedAt": "2025-11-10T08:00:00Z",
+      "vin": "TEST1234567890129",
+      "logicalKey": "REGISTRATION",
+      "revision": 2,
+      "contentSha256": "9d6ea54eb23be9ac428770f68d3a8da9fb52e57c910237be36cf74dcba9bd887"
+    }
+  ]
+}

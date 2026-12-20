@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Unified Document Viewer</title>
     <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/vendor/model-viewer.min.js"></script>
     <script src="/app.js" defer></script>
 </head>
 <body>
@@ -18,7 +19,7 @@
 <main>
     <div class="intro">
         <h1>Vehicle documents</h1>
-        <p class="subtitle">Search Sales and Service records by vehicle identification number.</p>
+        <p class="subtitle">Explore a vehicle’s factory profile, service history and sales documentation in one reconciled dossier.</p>
     </div>
 
     <section class="search-panel" aria-labelledby="search-title">
@@ -30,7 +31,8 @@
                        spellcheck="false" aria-describedby="vin-hint" required>
                 <button id="search-button" type="submit">Search documents</button>
             </div>
-            <p id="vin-hint" class="hint">Try demo VIN <button type="button" id="demo-vin" class="text-button">TEST1234567890123</button></p>
+            <p id="vin-hint" class="hint">Try: <button type="button" id="demo-vin" class="text-button">Vehicle dossier</button> ·
+                <button type="button" id="conflict-vin" class="text-button">Integrity conflict</button></p>
         </form>
     </section>
 
@@ -42,6 +44,23 @@
             </div>
             <span id="overall-status" class="badge"></span>
         </header>
+        <section id="vehicle-profile" class="vehicle-profile" hidden>
+            <div class="vehicle-visual">
+                <model-viewer id="vehicle-model" camera-controls auto-rotate rotation-per-second="15deg" shadow-intensity="1" environment-image="neutral" alt="Illustrative interactive vehicle model"></model-viewer>
+                <p class="hint">Illustrative 3D model · drag to rotate, scroll to zoom · <a href="/models/ATTRIBUTION.txt">Asset credits</a></p>
+            </div>
+            <div class="vehicle-info">
+                <span class="eyebrow">Factory vehicle record</span>
+                <h2 id="vehicle-name"></h2>
+                <dl id="vehicle-specs" class="spec-grid"></dl>
+            </div>
+        </section>
+        <section id="integrity-panel" class="integrity-panel" hidden>
+            <div class="integrity-heading"><h2>Record integrity</h2><span id="integrity-status" class="badge"></span></div>
+            <p id="integrity-explanation" class="subtitle"></p>
+            <ul id="integrity-issues"></ul>
+            <div id="reconciliation-groups"></div>
+        </section>
         <div id="source-statuses" class="source-grid" hidden></div>
         <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
         <div id="table-container" class="table-scroll" hidden>

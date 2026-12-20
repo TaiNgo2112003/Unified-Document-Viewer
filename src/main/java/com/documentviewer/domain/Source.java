@@ -1,5 +1,5 @@
 package com.documentviewer.domain;
 
 public enum Source {
-    SALES, SERVICE
+    SALES, SERVICE, REGISTRY
 }

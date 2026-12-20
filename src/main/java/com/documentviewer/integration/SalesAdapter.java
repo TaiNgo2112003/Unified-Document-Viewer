@@ -43,7 +43,9 @@ public class SalesAdapter {
                 default -> "OTHER";
             };
             documents.add(new DocumentMetadata(requiredText(node, "documentId"), Source.SALES,
-                    requiredText(node, "name"), type, timestamp(node, "uploadedAt")));
+                    requiredText(node, "name"), type, timestamp(node, "uploadedAt"),
+                    UpstreamDocuments.optionalText(node, "vin"), UpstreamDocuments.optionalText(node, "logicalKey"),
+                    UpstreamDocuments.optionalRevision(node), UpstreamDocuments.optionalText(node, "contentSha256")));
         }
         return documents;
     }

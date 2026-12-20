@@ -1,0 +1,24 @@
+{
+  "records": [
+    {
+      "recordId": "S-001",
+      "description": "Maintenance service invoice",
+      "recordType": "INVOICE",
+      "recordedOn": "2025-12-12T17:30:00+07:00",
+      "vin": "TEST1234567890128",
+      "logicalKey": "MAINTENANCE-INVOICE",
+      "revision": 1,
+      "contentSha256": "567e48b1095774b25adc119b6aa14ac8dc7bbfb64e13f392b81216901137f8f9"
+    },
+    {
+      "recordId": "S-002",
+      "description": "Scheduled maintenance work order",
+      "recordType": "WORK_ORDER",
+      "recordedOn": "2025-12-12T17:30:00+07:00",
+      "vin": "TEST1234567890128",
+      "logicalKey": "WORK-ORDER",
+      "revision": 1,
+      "contentSha256": "283052a1d11e6a104ae448ad7c5089a69a2ced1204688269e38b3cf03e88d0c3"
+    }
+  ]
+}

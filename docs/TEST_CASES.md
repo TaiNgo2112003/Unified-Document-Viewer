@@ -126,3 +126,55 @@ The implementation agent repeated `./mvnw -B -ntp clean verify` (51 passed, 19.1
 | Local latency smoke | 20 complete queries, 10 workers, all successful; p50 0.485 s, p95 0.498 s, max 0.499 s |
 
 The restart and measurements used synthetic data. Production throughput and percentile latency require a workload representative of the deployment environment.
+
+## Vehicle Dossier extension
+
+The extension suite exercises `GET /api/v1/vehicles/{vin}/dossier` with three independent HTTP mock servers and a real PostgreSQL instance. The original `/documents` test suite is retained. Reported SHA-256 metadata is synthetic and the tests check reconciliation of those reported values.
+
+```bash
+./mvnw -Dtest=DossierIntegrationTest test
+./mvnw clean verify
+```
+
+| ID | Scenario | Expected result | Automated test |
+|---|---|---|---|
+| DS-01 | Normalized VIN, authoritative factory profile and same key/revision/digest across Sales, Service, Registry (mixed hex case) | 200 COMPLETE, VERIFIED, exact profile, one MATCHED version retaining all three references; three request IDs correlated | `combinesFactoryIdentityAndMatchingVersionsFromAllThreeSources` |
+| DS-02 | Each mock holds its response until all three have received a request | 200 COMPLETE; three-way latch reaches zero, confirming parallel outbound requests | `startsAllThreeHttpRequestsBeforeAnyUpstreamReplies` |
+| DS-03 | Matching documents, two foreign VINs and one absent VIN in Sales, foreign VINs in Service and Registry | Healthy records preserved, source/reason counts aggregated, REVIEW_REQUIRED; source-qualified IDs, titles and foreign VINs from quarantined records absent from response and persisted dossier | `quarantinesForeignAndMissingVinDocumentsWithoutLeakingMetadata` |
+| DS-04 | Two competing new revision digests, one replicated variant and an older shared version | Both latest variants and older revision retained; CONFLICT and REVIEW_REQUIRED; REVISION_CONFLICT issue | `preservesOlderVersionAndBothConflictingLatestVariants` |
+| DS-05 | Same digest at two different revisions | Separate versions, SINGLE group and VERIFIED integrity; no revision conflict | `sameDigestAcrossDifferentRevisionsRemainsSeparateVersionsWithoutConflict` |
+| DS-06 | Same source ID, same logical key/revision/digest, uppercase and lowercase hex encodings, newer metadata | One document, newer metadata retained, no false collision, VERIFIED integrity | `equivalentDigestSpellingInDuplicateSourceIdKeepsNewestCopyWithoutFalseConflict` |
+| DS-07 | Same source ID with different digests | Reject both ambiguous copies, preserve other source records, SOURCE_ID_COLLISION and REVIEW_REQUIRED | `conflictingLinkageUnderSameSourceIdQuarantinesItsCopiesBeforePersistence` |
+| DS-08 | Missing logical metadata, zero or wrong-type revision, blank key, short or non-hex digest | Matching-VIN documents retained with individual UNLINKED groups; UNLINKED_DOCUMENT counts and UNVERIFIED integrity | `missingOrMalformedLinkageRemainsUnlinkedWithoutLosingMatchingVinDocuments` |
+| DS-09 | Registry profile belongs to a different VIN while its child document claims the requested VIN | Entire Registry result rejected, profile null, ERROR / UPSTREAM_VIN_MISMATCH, VIN_MISMATCH issue and REVIEW_REQUIRED; foreign profile and documents absent from snapshot | `contradictoryFactoryVinInvalidatesEntireRegistryIncludingItsDocuments` |
+| DS-10 | Healthy dossier followed by Registry 503 | Fresh PARTIAL / UNVERIFIED result, profile null, no stale profile; previous snapshot retained | `registryOutageUsesFreshUnverifiedSnapshotInsteadOfStaleFactoryProfile` |
+| DS-11 | Registry timeout and conflicting metadata from Sales/Service | 200 PARTIAL, CONFLICT and REVIEW_REQUIRED take precedence over the unverified Registry state | `registryTimeoutPreservesConflictsAndReviewTakesPrecedenceOverUnverified` |
+| DS-12 | Registry returns an external model reference | Registry source ERROR / UPSTREAM_INVALID_RESPONSE, 200 PARTIAL / UNVERIFIED, unsafe reference absent | `invalidRegistryModelReferenceDoesNotReachClient` |
+| DS-13 | All three upstreams return 5xx responses | 502 FAILED, three source error statuses, UNVERIFIED, persisted failed dossier | `threeHttpFailuresReturnFailedDossierWithSourcesAndSnapshot` |
+| DS-14 | All three upstreams stall | 504 FAILED, three TIMEOUT statuses persisted | `threeTimeoutsReturn504WithAllSourceStatusesPersisted` |
+| DS-15 | Invalid VIN | 400 INVALID_VIN, zero upstream calls and no snapshot | `invalidDossierVinMakesNoUpstreamCallsAndDoesNotPersist` |
+| DS-16 | Legacy search using original fixture schema | 200 COMPLETE, two sources, original response fields, no Registry call and null dossier column | `legacySearchStillAcceptsOriginalContractsAndNeverContactsRegistry` |
+| DS-17 | Legacy search with explicitly foreign VIN from Sales | Sales source rejected in full with UPSTREAM_VIN_MISMATCH, healthy Service retained, no Registry call, foreign metadata absent | `legacySearchRejectsSourceThatExplicitlyReturnsForeignVin` |
+| DS-18 | PostgreSQL document insertion failure during dossier transaction | 503 PERSISTENCE_UNAVAILABLE, zero residual snapshot, source or document rows | `documentWriteFailureRollsBackNewDossierAndAllSourceRows` |
+
+The common dossier persistence assertion compares JSONB vehicle, integrity status, issues and groups against the HTTP response, checks every source row and verifies that the persisted document IDs match the accepted records. Unverified and failed responses are persisted using the same transaction as complete responses.
+
+The existing `document.source.duration` metric measures the HTTP and parsing outcome for each upstream. A response accepted at that boundary can be rejected during subsequent VIN or linkage reconciliation. The separate `document.dossier.integrity` counter tracks the resulting integrity classification by status.
+
+### Extension verification record (20 December 2026)
+
+- The first targeted run passed 16 dossier tests against the three HTTP stubs and PostgreSQL.
+- Independent review identified a reconciliation edge case in duplicate source IDs. Equivalent uppercase and lowercase encodings of the same SHA-256 digest were compared as case-sensitive strings by the source-ID collision check. The added regression test reproduced an incorrect `REVIEW_REQUIRED` result, with the document quarantined. A separate test confirmed that a genuine digest conflict under the same source ID remained quarantined.
+- The implementation normalized digest representation before comparing duplicate source IDs. The full suite then verified both the false-collision regression and genuine collision behavior, including the original 51 tests.
+
+```text
+$ ./mvnw -B -ntp clean verify
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 -- DossierIntegrationTest
+Tests run: 38, Failures: 0, Errors: 0, Skipped: 0 -- DocumentViewerIntegrationTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- VinTest
+Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+Total time: 20.265 s
+```
+
+The final automated run covers both API routes, three-source parallelism, integrity and identity reconciliation, source-ID collision isolation, backward compatibility, dossier JSONB storage and transaction rollback. Compose deployment, browser review and curl fixture checks are tracked in the extension submission narrative.

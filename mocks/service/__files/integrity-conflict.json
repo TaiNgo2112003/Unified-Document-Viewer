@@ -1,0 +1,34 @@
+{
+  "records": [
+    {
+      "recordId": "S-101",
+      "description": "Delivery inspection certificate copy",
+      "recordType": "WORK_ORDER",
+      "recordedOn": "2025-12-12T17:30:00+07:00",
+      "vin": "TEST1234567890129",
+      "logicalKey": "DELIVERY-CERT",
+      "revision": 1,
+      "contentSha256": "6ec11d88867d67f3de30a192cf77475f3f5ed26d0b26d79bfc3d6034303cde87"
+    },
+    {
+      "recordId": "S-102",
+      "description": "Registration certificate revision 2",
+      "recordType": "WORK_ORDER",
+      "recordedOn": "2025-12-12T17:30:00+07:00",
+      "vin": "TEST1234567890129",
+      "logicalKey": "REGISTRATION",
+      "revision": 2,
+      "contentSha256": "8954e5dfc511225a389c9f96528a3f57d5b3c3661b0afcd606df10412f135d73"
+    },
+    {
+      "recordId": "S-999",
+      "description": "WRONG VEHICLE PRIVATE RECORD",
+      "recordType": "INVOICE",
+      "recordedOn": "2025-12-12T17:30:00+07:00",
+      "vin": "TEST1234567890123",
+      "logicalKey": "WRONG-VEHICLE",
+      "revision": 1,
+      "contentSha256": "58818b5f607833b0d787c6de9a31e38124c712ab73eba216ecb72ad5728b51f7"
+    }
+  ]
+}

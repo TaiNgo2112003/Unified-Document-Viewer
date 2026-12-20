@@ -11,6 +11,9 @@ const feedback = document.querySelector("#feedback");
 const tableContainer = document.querySelector("#table-container");
 const caption = document.querySelector("#table-caption");
 const rows = document.querySelector("#document-rows");
+const profilePanel = document.querySelector("#vehicle-profile");
+const vehicleModel = document.querySelector("#vehicle-model");
+const integrityPanel = document.querySelector("#integrity-panel");
 
 function displayLabel(value) {
     return value.toLowerCase().replaceAll("_", " ").replace(/^./, character => character.toUpperCase());
@@ -33,6 +36,9 @@ function resetResult(vin) {
     sourceStatuses.replaceChildren();
     sourceStatuses.hidden = true;
     rows.replaceChildren();
+    profilePanel.hidden = true;
+    vehicleModel.removeAttribute("src");
+    integrityPanel.hidden = true;
     tableContainer.hidden = true;
     feedback.hidden = true;
 }
@@ -60,8 +66,9 @@ function renderSources(sources) {
     sourceStatuses.hidden = false;
 }
 
-function renderDocuments(documents) {
-    caption.textContent = documents.length + (documents.length === 1 ? " document" : " documents") + " found";
+function renderDocuments(documents, groups = []) {
+    caption.textContent = documents.length + (documents.length === 1 ? " source record" : " source records")
+        + (groups.length ? " · " + groups.length + " document groups" : "");
     for (const metadata of documents) {
         const row = rows.insertRow();
         const title = row.insertCell();
@@ -79,12 +86,76 @@ function renderDocuments(documents) {
     tableContainer.hidden = false;
 }
 
+function renderVehicle(vehicle) {
+    if (!vehicle) return;
+    document.querySelector("#vehicle-name").textContent = vehicle.year + " " + vehicle.make + " " + vehicle.model;
+    const specs = document.querySelector("#vehicle-specs");
+    specs.replaceChildren();
+    const fields = { "Body style": vehicle.bodyStyle, "Paint": vehicle.color, "Powertrain": vehicle.engine,
+        "Transmission": vehicle.transmission, "Drive": vehicle.drive, "Manufactured": vehicle.manufacturedAt,
+        ...vehicle.specifications };
+    for (const [label, value] of Object.entries(fields)) {
+        const item = document.createElement("div");
+        const term = document.createElement("dt");
+        const detail = document.createElement("dd");
+        term.textContent = label;
+        detail.textContent = value;
+        item.append(term, detail);
+        specs.append(item);
+    }
+    vehicleModel.setAttribute("src", vehicle.modelAsset);
+    profilePanel.hidden = false;
+}
+
+function renderIntegrity(result) {
+    const status = document.querySelector("#integrity-status");
+    status.textContent = displayLabel(result.integrityStatus);
+    status.className = "badge " + (result.integrityStatus === "VERIFIED" ? "success" : "warning");
+    document.querySelector("#integrity-explanation").textContent = {
+        VERIFIED: "All sources responded and document VIN bindings and reported revision metadata agree.",
+        REVIEW_REQUIRED: "Some records require review. Documents with missing or mismatched VINs are excluded.",
+        UNVERIFIED: "Some evidence is missing. Review source availability and unmatched documents."
+    }[result.integrityStatus];
+    const issues = document.querySelector("#integrity-issues");
+    issues.replaceChildren();
+    for (const issue of result.issues) {
+        const li = document.createElement("li");
+        li.textContent = displayLabel(issue.code) + (issue.source ? " · " + displayLabel(issue.source) : "") + " · " + issue.count;
+        issues.append(li);
+    }
+    const groups = document.querySelector("#reconciliation-groups");
+    groups.replaceChildren();
+    const byId = new Map(result.documents.map(item => [item.id, item]));
+    for (const group of result.groups) {
+        if (!["MATCHED", "CONFLICT", "UNLINKED"].includes(group.status) && group.versions.length < 2) continue;
+        const item = document.createElement("details");
+        if (group.status === "CONFLICT") item.open = true;
+        const summary = document.createElement("summary");
+        summary.textContent = group.logicalKey + " · " + displayLabel(group.status);
+        item.append(summary);
+        for (const version of group.versions) {
+            const line = document.createElement("p");
+            const copies = version.documentIds.map(id => {
+                const doc = byId.get(id);
+                return doc ? displayLabel(doc.source) + " / " + doc.title : id;
+            });
+            line.textContent = "Revision " + (version.revision ?? "unknown") + " · " + copies.join(" + ")
+                + (version.contentSha256 ? " · SHA-256 " + version.contentSha256.slice(0, 12) + "…" : "");
+            item.append(line);
+        }
+        groups.append(item);
+    }
+    integrityPanel.hidden = false;
+}
+
 function renderSearch(result) {
     vinLabel.textContent = "VIN " + result.vin;
     renderSources(result.sources);
+    renderVehicle(result.vehicle);
+    if (result.integrityStatus) renderIntegrity(result);
     if (result.status === "FAILED") {
         showStatus("Unavailable", "error");
-        showFeedback("Neither document system could be reached. Please try searching again.", "error");
+        showFeedback("No document system could be reached. Please try searching again.", "error");
         return;
     }
     if (result.status === "PARTIAL") {
@@ -94,7 +165,7 @@ function renderSearch(result) {
         showStatus("Complete", "success");
     }
     if (result.documents.length > 0) {
-        renderDocuments(result.documents);
+        renderDocuments(result.documents, result.groups);
     } else if (result.status === "COMPLETE") {
         showFeedback("No documents were found for this VIN.");
     }
@@ -119,10 +190,10 @@ form.addEventListener("submit", async event => {
     searchButton.disabled = true;
     vinInput.readOnly = true;
     showStatus("Searching");
-    showFeedback("Searching Sales and Service systems…");
+    showFeedback("Searching Sales, Service and Vehicle Registry…");
 
     try {
-        const response = await fetch("/api/v1/vehicles/" + encodeURIComponent(vin) + "/documents", {
+        const response = await fetch("/api/v1/vehicles/" + encodeURIComponent(vin) + "/dossier", {
             headers: { "Accept": "application/json" },
             cache: "no-store"
         });
@@ -143,9 +214,11 @@ form.addEventListener("submit", async event => {
     }
 });
 
-document.querySelector("#demo-vin").addEventListener("click", () => {
+function applyDemoVin(vin) {
     if (!searchButton.disabled) {
-        vinInput.value = "TEST1234567890123";
-        vinInput.focus();
+        vinInput.value = vin;
+        form.requestSubmit();
     }
-});
+}
+document.querySelector("#demo-vin").addEventListener("click", () => applyDemoVin("TEST1234567890123"));
+document.querySelector("#conflict-vin").addEventListener("click", () => applyDemoVin("TEST1234567890129"));
