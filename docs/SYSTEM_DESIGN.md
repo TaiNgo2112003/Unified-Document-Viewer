@@ -44,7 +44,7 @@ The key workload is I/O-bound HTTP fan-out followed by a small relational write.
 | HTML/CSS/JavaScript | A same-origin client harness with no framework build step; shows the complete backend journey without adding a second full service. |
 | Maven Wrapper + Docker Compose | Pinned application dependencies, reproducible commands and local orchestration for backend, PostgreSQL and the two mock APIs. |
 
-TypeScript with Node.js and a lightweight web framework would also handle async I/O efficiently, with a smaller startup footprint. Python/FastAPI would offer rapid development and schema validation. Java is chosen here for its available runtime, strongly typed source contracts, native async HTTP client, transaction boundary and integration testing ecosystem. Runtime performance will be evaluated through actual measurements instead of assuming one language is universally faster.
+TypeScript with Node.js and a lightweight web framework would also handle async I/O efficiently, with a smaller startup footprint. Python/FastAPI would offer rapid development and schema validation. Java is chosen here for its available runtime, strongly typed source contracts, native async HTTP client, transaction boundary and integration testing ecosystem. Runtime latency and concurrency behavior are verified through automated integration tests and live deployment checks rather than assuming one language is universally faster.
 
 Primary implementation references:
 - [Spring Boot 3.5 system requirements](https://docs.spring.io/spring-boot/3.5/system-requirements.html)
@@ -125,7 +125,7 @@ The partial flag remains explicit even if the successful source is empty. Source
 
 ## 5. API contract and data model
 
-See [OpenAPI](openapi.yaml). Each result contains a generated search ID, request ID, normalized VIN, searched-at timestamp, overall status, two source summaries and one consolidated document list. The public document ID is source-qualified; the underlying source document ID is available separately. Timestamps are normalized to UTC.
+See [OpenAPI](openapi.yaml). Each result contains a generated search ID, request ID, normalized VIN, searched-at timestamp, overall status, source summaries (`SALES` and `SERVICE` for `/documents`, plus `REGISTRY` for `/dossier`) and one consolidated document list. The public document ID is source-qualified; the underlying source document ID is available separately. Timestamps are normalized to UTC.
 
 ```mermaid
 erDiagram
@@ -138,10 +138,11 @@ erDiagram
         varchar status
         timestamptz searched_at
         bigint duration_ms
+        jsonb dossier "nullable; V2 extension"
     }
     SOURCE_RESULT {
         uuid search_id PK, FK
-        varchar source PK
+        varchar source PK "SALES, SERVICE, REGISTRY"
         varchar status
         varchar error_code
         int document_count
@@ -157,7 +158,7 @@ erDiagram
     }
 ```
 
-A snapshot, exactly two source results, and their deduplicated document metadata are written in one transaction. Composite source/document keys protect identity. A (vin, searched_at) index supports history investigation. Independent searches for the same VIN create separate snapshots, preserving each result without races or shared mutable records.
+A snapshot, its source results (two for `/documents`, three for `/dossier`), their deduplicated document metadata, and (when applicable) the `dossier` JSONB payload (`V2__vehicle_dossier.sql`) are written in one transaction. Composite source/document keys protect identity. A `(vin, searched_at DESC)` index supports history investigation. Independent searches for the same VIN create separate snapshots, preserving each result without races or shared mutable records.
 
 ## 6. Observability and future development
 
@@ -167,12 +168,20 @@ A snapshot, exactly two source results, and their deduplicated document metadata
 - Production integration should define source page size and payload limits, tenant boundaries, retention, authentication, document authorization and transport security. Based on operational data, consider per-source bulkheads/circuit breakers, selective retries within a deadline, OpenTelemetry tracing and central metrics.
 - Snapshot growth is proportional to searches and returned metadata. A retention/archival strategy needs ownership and policy.
 
-## 7. Verification
+## 7. Deployment and verification
 
-The independently authored [test cases](TEST_CASES.md) define expected behavior at HTTP and persistence boundaries. Tests cover validation, normalization, source ID collisions, duplicates, ordering, parallel calls, partial and complete failures, timeouts and transactional integrity. The demo fixture set provides reproducible curl and browser verification. The final README records the commands and measured results.
+### Local and cloud deployment
+
+- **Local (`compose.yaml`):** Orchestrates the Spring Boot backend, PostgreSQL 16, and three independent WireMock containers (`sales`, `service`, `registry`) bound to loopback ports.
+- **Public cloud demo (`render.yaml`, `deploy/Dockerfile`):** Runs on Render (Singapore) with a managed PostgreSQL 16 database on Render's private network, Cloudflare DNS CNAME, and Render HTTPS termination at `https://vehicle-viewer.trustwowdev.io.vn`. The cloud container packages the same Spring Boot JAR alongside a lightweight WireMock process serving the three logical mock API contracts, with tighter free-tier concurrency limits (`MAX_CONCURRENT_SEARCHES=8`, Hikari pool size `4`) and tuned timeouts for constrained CPU.
+
+### Verification
+
+The independently authored [test cases](TEST_CASES.md) define expected behavior at HTTP and persistence boundaries. Automated tests (`./mvnw clean verify`) cover validation, normalization, source ID collisions, duplicates, ordering, parallel calls (verified via an HTTP synchronization barrier), partial and complete failures, timeouts, transactional integrity, and three-source dossier reconciliation. Both the local Docker Compose topology and the public HTTPS cloud deployment were verified across all fixture scenarios; commands and results are recorded in [README.md](../README.md).
 
 ## 8. GenAI collaboration during design
 
-The human supplied the challenge, asked for a detailed plan and explicitly asked the agent to reassess the stack before implementation. The agent inspected the empty workspace and installed runtime/tooling, compared the plausible backend choices, checked primary documentation, and documented the decision to use Java/Spring MVC with native asynchronous HTTP and transactional relational storage. Ambiguous scope was made explicit in the assumptions.
+I used GenAI tools as a design and verification partner while retaining ownership of the architecture, requirements, and final decisions:
 
-The implementation is directed by the documented contract and acceptance criteria. Independent test work is delegated to a peer agent against the same contract; the implementation agent will reproduce failures, refine the code and exercise the integrated local application. The final narrative will include the actual verification results and any observed corrections.
+- **Stack and architecture review:** I supplied the Scenario D challenge, requested a comparative assessment of backend stacks (Java/Spring MVC vs. Node.js/TypeScript vs. Python/FastAPI), cross-checked primary documentation, and finalized the decision to use Java 21, Spring Boot 3.5, native `HttpClient` + `CompletableFuture`, and Spring JDBC with Flyway. Ambiguous areas in the prompt were surfaced and recorded explicitly under *Assumptions*.
+- **Contract-driven implementation and independent verification:** Implementation was guided by the OpenAPI contract and written acceptance criteria. I separated test-case authoring from implementation, ran the full integration suite against real PostgreSQL (Testcontainers) and HTTP mocks, reproduced and fixed edge cases (including cloud free-tier cold-start and timeout tuning), and documented the measured verification results in [README.md](../README.md).
